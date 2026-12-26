@@ -59,7 +59,7 @@ summary{font-weight:700;cursor:pointer}
 <input id="link" readonly aria-label="Game link" value="https://claude.ai/artifact/9152CrJUBWq6REEuHydijk">
 <p id="smsg" aria-live="polite">Friends can only open this link once you’ve given them access using Claude’s Share button.</p>
 <details><summary>Leaderboard</summary>
-<p>Joining shows your name, level, visits this week and streak to everyone who can open this game. Your food log and check-ins are not shown.</p>
+<p>Joining shows your name, level, visits this week and streak to everyone who can open this game. Use a nickname, not your real name. Your food log and check-ins are not shown.</p>
 <input id="nick" maxlength="20" aria-label="Your nickname" placeholder="Your nickname">
 <button class="log" id="join" disabled>Join or update</button>
 <button id="leave" hidden>Leave leaderboard</button>
@@ -238,7 +238,21 @@ async function post(){
   if(!me||!st.name)return;
   const sets=Object.values(st.log).reduce((a,d)=>a+Object.values(d).reduce((x,y)=>x+(Number(y)||0),0),0);
   try{await me.set({n:st.name,level:1+Math.floor(sets/30),visits:count(iso(monday(new Date()))),streak:+$('streak').textContent,week:iso(monday(new Date()))});$('bmsg').textContent=''}
-  catch(e){$('bmsg').textContent='Couldn’t update the leaderboard. Ask the owner of the game to check your access.'}
+  catch(e){$('bmsg').textContent='Couldn’t update the leaderboard. Check your connection and try again.'}
+}
+const DB='https://gym-quest-e9230-default-rtdb.europe-west1.firebasedatabase.app/';
+function connectBoard(){
+  if(!st.id){st.id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem('gymquest',JSON.stringify(st))}
+  const send=async(method,body)=>{const r=await fetch(DB+'board/'+st.id+'.json',{method,body});if(!r.ok)throw new Error(r.status)};
+  me={set:v=>send('PUT',JSON.stringify(v)),delete:()=>send('DELETE')};
+  const load=async()=>{
+    try{const r=await fetch(DB+'board.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+      showBoard({docs:Object.values(await r.json()||{}).map(v=>({data:()=>v}))});$('bmsg').textContent=''}
+    catch(e){$('bmsg').textContent='Couldn’t load the leaderboard. Check your connection and the database rules.'}
+  };
+  const live=new EventSource(DB+'board.json');
+  live.addEventListener('put',load);live.addEventListener('patch',load);
+  load();post();
 }
 function showBoard(q){
   const w=iso(monday(new Date())),ol=$('board');ol.innerHTML='';
@@ -290,6 +304,7 @@ $('treat').onchange=e=>{st.treat=e.target.value.trim();save()};
     }else{
       try{st=Object.assign(st,JSON.parse(localStorage.getItem('gymquest')||'{}'))}catch(e){}
       $('save').textContent='Progress is saved on this device only.';
+      if(!window.claude)connectBoard();
     }
   }catch(e){$('name').textContent='Couldn’t load your progress';$('msg').textContent='Reload the page to try again.';return}
   $('target').disabled=$('treat').disabled=false;draw();
