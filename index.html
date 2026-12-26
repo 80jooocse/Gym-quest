@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Quest</title>
+<meta name="claude:search" content="A gym habit game. Log a gym visit to hit this week’s monster, beat it by reaching your weekly target, and build a winning streak. Also a workout tracker or habit tracker styled as a boss battle.">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eefc;--card:#fff;--ink:#171b3a;--hit:#d6246e;--go:#3b36c4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14162e;--card:#22254a;--ink:#eef0ff;--hit:#ff5c9d;--go:#8d88ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14162e;--card:#22254a;--ink:#eef0ff;--hit:#ff5c9d;--go:#8d88ff}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:26rem;margin:auto;padding:1.25rem;text-align:center}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;margin:.25rem 0}
+h1{font-size:1.4rem}h2{font-size:1.25rem}
+.arena{background:var(--card);border-radius:1.5rem;padding:1.25rem;margin:1rem 0}
+#face{font-size:6rem;line-height:1.3}
+#hp{display:flex;gap:.3rem;margin:.75rem 0}
+#hp i{flex:1;height:1.25rem;border-radius:.3rem;background:var(--hit)}
+#hp i.gone{background:none;box-shadow:inset 0 0 0 2px var(--hit)}
+button,input,select{font:inherit;color:inherit}
+#go{width:100%;padding:1rem;border:0;border-radius:1rem;background:var(--go);color:var(--bg);font:1.15rem Bungee,Impact,sans-serif}
+button:disabled{opacity:.55}
+#undo{background:none;border:0;text-decoration:underline;margin-top:.5rem}
+.stats{display:flex;justify-content:space-around}
+.stats b{display:block;font:1.8rem Bungee,Impact,sans-serif}
+label{display:block;text-align:left;margin-top:1rem}
+input,select{width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--go);border-radius:.6rem;padding:.6rem}
+h3{font:1.1rem Bungee,Impact,sans-serif;margin:1.75rem 0 .5rem}
+.m,details{background:var(--card);border-radius:.8rem;padding:.6rem .8rem;margin:.5rem 0;text-align:left}
+.m{display:flex;gap:.5rem;align-items:center}.m div{flex:1;min-width:0}.m small{display:block}
+.m progress{width:100%;accent-color:var(--hit)}
+.m button{width:2.75rem;height:2.75rem;border:1px solid var(--go);border-radius:.6rem;background:none}
+summary{font-weight:700;cursor:pointer}
+.log{width:100%;padding:.7rem;border:0;border-radius:.6rem;background:var(--go);color:var(--bg);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Gym Quest</h1>
+<div class="arena">
+  <div id="face" aria-hidden="true">👹</div>
+  <h2 id="name">Loading…</h2>
+  <div id="hp"></div>
+  <p id="msg" aria-live="polite"></p>
+  <button id="go" disabled>I went to the gym</button>
+  <button id="undo" hidden>Undo today’s visit</button>
+</div>
+<div class="stats">
+  <div><b id="streak">0</b>week streak</div>
+  <div><b id="wins">0</b>monsters beaten</div>
+  <div><b id="total">0</b>visits</div>
+</div>
+<h3 id="hero">Level 1</h3>
+<div id="muscles"></div>
+<h3>Friends</h3>
+<button class="log" id="share">Share game with friends</button>
+<input id="link" readonly aria-label="Game link" value="https://claude.ai/artifact/9152CrJUBWq6REEuHydijk">
+<p id="smsg" aria-live="polite">Friends can only open this link once you’ve given them access using Claude’s Share button.</p>
+<details><summary>Leaderboard</summary>
+<p>Joining shows your name, level, visits this week and streak to everyone who can open this game. Your food log and check-ins are not shown.</p>
+<input id="nick" maxlength="20" aria-label="Your nickname" placeholder="Your nickname">
+<button class="log" id="join" disabled>Join or update</button>
+<button id="leave" hidden>Leave leaderboard</button>
+<p id="bmsg" aria-live="polite"></p><ol id="board"></ol></details>
+<h3>Food today</h3>
+<div class="m"><div id="macros"></div></div>
+<details><summary>Log a meal</summary><p>Macros are estimates for the meal prep portions.</p><div id="meals"></div>
+<p>Something else (check the packet):</p>
+<input id="fn" maxlength="40" aria-label="Food name" placeholder="Food name">
+<input class="fv" type="number" min="0" inputmode="decimal" aria-label="Calories" placeholder="Calories (kcal)">
+<input class="fv" type="number" min="0" inputmode="decimal" aria-label="Protein" placeholder="Protein (g)">
+<input class="fv" type="number" min="0" inputmode="decimal" aria-label="Carbs" placeholder="Carbs (g)">
+<input class="fv" type="number" min="0" inputmode="decimal" aria-label="Fat" placeholder="Fat (g)">
+<button class="log" id="own" disabled>Add food</button></details>
+<details open><summary>Eaten today</summary><div id="eaten"></div></details>
+<details><summary>Daily targets</summary><div id="goals"></div></details>
+<details><summary>Shopping list, about £39.90</summary><p>Estimated prices.</p><div id="shop"></div><button class="log" id="clear">Untick all for a new week</button></details>
+<details><summary>Sunday meal prep</summary><ol><li>Make 4 portions of beef and lentil chilli (Mon–Thu dinners). Save some tomatoes for the pasta.</li><li>Cook chicken, rice and veg for 7 lunches.</li><li>Cool quickly, fridge what you’ll eat within a day and freeze the rest. Defrost in the fridge and reheat until steaming hot.</li><li>Cook tuna pasta fresh on Friday for Fri–Sun.</li></ol></details>
+<h3>Your year</h3>
+<p id="week"></p>
+<details><summary>Roadmap: 11 January 2027 to 10 January 2028</summary><ul>
+<li>Weeks 1–12: learn the lifts. Do 2 sets of each exercise for the first 4 weeks.</li>
+<li>Weeks 13–26: build muscle, mostly sets of 8–12.</li>
+<li>Weeks 27–40: build strength, sets of 4–6 on the first lift each day.</li>
+<li>Weeks 41–52: build again, then compare with week 1.</li>
+<li>Weeks 8, 16, 24, 32, 40 and 48 are easy weeks: do half the sets.</li>
+</ul></details>
+<details><summary>Monthly check-in</summary>
+<p>Take photos in the same light, and note your waist, best lifts and how far you run in 12 minutes.</p>
+<input id="note" maxlength="200" aria-label="Check-in note" placeholder="Waist, squat, bench, run distance">
+<button class="log" id="check" disabled>Save check-in</button>
+<ul id="checks"></ul></details>
+<h3>Your plan</h3>
+<p>Every session fits within 2 hours, including a 10-minute warm-up and the rests shown. Sets × reps.</p>
+<div id="plan"></div>
+<details><summary>How to get stronger</summary><ul>
+<li>Warm up with lighter sets, and learn each lift with a light weight first.</li>
+<li>Finish each set with 1–3 good reps left in you. Take the full rest shown.</li>
+<li>When you hit the top of the rep range on every set, add a little weight (about 2.5 kg).</li>
+<li>Sleep 7–9 hours and eat protein at each meal.</li>
+<li>Every 6–8 weeks, take an easier week. Stop if something hurts sharply.</li>
+</ul></details>
+<label>Visits needed each week
+  <select id="target"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+</label>
+<label>My reward for beating a monster
+  <input id="treat" maxlength="80" placeholder="Fancy coffee, new playlist…">
+</label>
+<p id="save"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const MON=[['👹','Sofa Ogre'],['🐙','Snooze Kraken'],['👻','Excuse Ghost'],['🐉','Takeaway Dragon'],['🧟','Scroll Zombie'],['🦥','Sloth King'],['👾','Rain-Check Invader']];
+let st={days:[],targets:{},target:3,treat:'',log:{},done:{},checks:[],food:{},shop:[],goals:[2200,150,250,60],name:''},ref=null,queue=Promise.resolve();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const count=w=>st.days.filter(s=>iso(monday(s+'T12:00'))===w).length;
+const won=w=>count(w)>=(st.targets[w]||st.target);
+const MUS=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Core','Forearms','Traps','Lower back','Hip flexors','Adductors','Abductors','Tibialis','Neck'];
+const RANK=[['Bronze',4],['Silver',5],['Gold',6],['Platinum',6],['Diamond',8],['Champion',10],['Grand Champion',12]];
+const NUM=['I','II','III','IV'];
+function rankOf(total){
+  let lo=0,i=0;
+  for(const [name,cost] of RANK)for(let t=0;t<3;t++)for(let v=0;v<4;v++){
+    if(total<lo+cost)return {name:i||total?`${name} ${NUM[t]}, Div ${NUM[v]}`:'Unranked',lo,hi:lo+cost};
+    lo+=cost;i++;
+  }
+  return {name:'Supersonic Legend',lo,hi:lo};
+}
+const PLAN={
+Mon:['Monday: chest, triceps, upper abs','70–80 min',[['Bench press','4 × 5–8, rest 3 min','Chest'],['Incline dumbbell press','3 × 8–10, rest 2 min','Chest'],['Cable fly','3 × 12–15, rest 90 sec','Chest'],['Close-grip bench press','3 × 6–10, rest 2 min','Triceps'],['Overhead triceps extension','3 × 10–15, rest 90 sec','Triceps'],['Cable crunch','3 × 10–15, rest 1 min','Core']]],
+Tue:['Tuesday: hamstrings and calves','80–95 min',[['Romanian deadlift','4 × 6–10, rest 3 min','Hamstrings,Glutes'],['Seated leg curl','4 × 8–12, rest 2 min','Hamstrings'],['45° back extension','3 × 10–12, rest 90 sec','Lower back,Hamstrings'],['Hip thrust','3 × 8–12, rest 2 min','Glutes'],['Hip abduction machine','3 × 12–20, rest 1 min','Abductors'],['Standing calf raise','4 × 8–12, rest 90 sec','Calves'],['Seated calf raise','4 × 12–20, rest 1 min','Calves'],['Tibialis raise','3 × 15–20, rest 1 min','Tibialis']]],
+Wed:['Wednesday: back, biceps, lower abs','80–90 min',[['Pull-up or lat pulldown','4 × 6–10, rest 2–3 min','Back'],['Barbell row','3 × 6–10, rest 2–3 min','Back'],['Seated cable row','3 × 10–12, rest 2 min','Back'],['Barbell curl','3 × 8–10, rest 90 sec','Biceps'],['Incline dumbbell curl','3 × 10–12, rest 90 sec','Biceps'],['Hanging knee raise','3 × 8–15, rest 1 min','Core'],['Cable or band knee drive (each leg)','3 × 10–15, rest 1 min','Hip flexors']]],
+Thu:['Thursday: quads, forearms, obliques','85–95 min',[['Back squat','4 × 5–8, rest 3 min','Quads,Glutes'],['Leg press','3 × 8–12, rest 2 min','Quads,Glutes'],['Leg extension','3 × 12–15, rest 90 sec','Quads'],['Hip adduction machine','3 × 10–15, rest 90 sec','Adductors'],['Wrist curl','3 × 12–15, rest 1 min','Forearms'],['Reverse curl','3 × 10–12, rest 1 min','Forearms'],['Cable woodchop (each side)','3 × 10–12, rest 1 min','Core'],['Side plank (each side)','3 × 30–45 sec, rest 1 min','Core']]],
+Fri:['Friday: shoulders and abs','75–90 min',[['Overhead press','4 × 5–8, rest 3 min','Shoulders'],['Dumbbell lateral raise','4 × 12–15, rest 1 min','Shoulders'],['Reverse pec deck','3 × 12–15, rest 90 sec','Shoulders'],['Face pull','2 × 12–15, rest 90 sec','Shoulders'],['Dumbbell shrug','3 × 10–15, rest 90 sec','Traps'],['Cable external rotation (light)','2 × 12–15, rest 1 min','Shoulders'],['Neck curl and extension (very light)','2 × 15–20, rest 1 min','Neck'],['Ab wheel rollout','3 × 6–12, rest 90 sec','Core'],['Decline sit-up','3 × 10–15, rest 1 min','Core']]],
+Sat:['Saturday: VO2 max cardio','About 40 min',[['Warm-up','10 min easy',''],['Intervals (bike, run or rower)','4 rounds: 4 min hard, 3 min easy',''],['Cool-down','5 min easy','']]],
+Sun:['Sunday: rest','No gym',[]]};
+const today_=()=>iso(new Date());
+function add(mus,n){
+  const d=today_(),day=st.log[d]||(st.log[d]={});
+  day[mus]=Math.max(0,Math.min(15,(day[mus]||0)+n));
+  if(n>0&&!st.days.includes(d)){const w=iso(monday(new Date()));st.targets[w]=st.targets[w]||st.target;st.days.push(d)}
+}
+function drawMuscles(locked){
+  const box=$('muscles');box.innerHTML='';let all=0;
+  const w=iso(monday(new Date()));
+  for(const m of MUS){
+    let total=0,week=0;
+    for(const d in st.log){const v=Number(st.log[d][m])||0;total+=v;if(iso(monday(d+'T12:00'))===w)week+=v}
+    all+=total;
+    const k=rankOf(total),top=k.hi===k.lo;
+    const row=document.createElement('div');row.className='m';
+    row.innerHTML=`<div><b>${m}</b><small>${k.name}</small><progress max="${top?1:k.hi-k.lo}" value="${top?1:total-k.lo}"></progress><small>${total} sets${top?'':', '+(k.hi-total)+' to rank up'}. ${week} this week.</small></div><button aria-label="Remove a ${m} set">−</button><button aria-label="Add a ${m} set">+</button>`;
+    const [minus,plus]=row.querySelectorAll('button');
+    minus.disabled=locked||!(st.log[today_()]||{})[m];plus.disabled=locked;
+    minus.onclick=()=>{add(m,-1);save()};plus.onclick=()=>{add(m,1);save()};
+    box.append(row);
+  }
+  $('hero').textContent='Your character: level '+(1+Math.floor(all/30));
+  const plan=$('plan'),open=[...plan.children].map(e=>e.open);plan.innerHTML='';
+  const todayKey=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
+  Object.keys(PLAN).forEach((k,i)=>{
+    const [title,time,ex]=PLAN[k],d=document.createElement('details');d.open=open.length?open[i]:k===todayKey;
+    const did=(st.done[today_()]||[]).includes(k);
+    d.innerHTML=`<summary>${title}</summary><p>${time}</p><ul>${ex.map(e=>`<li>${e[0]}: ${e[1]}</li>`).join('')}</ul>`+(ex.length?`<button class="log">${did?'Logged today':'Log whole workout'}</button>`:'<p>Recover, sleep well and walk if you like.</p>');
+    const b=d.querySelector('button');
+    if(b){b.disabled=locked||did;b.onclick=()=>{
+      ex.forEach(e=>e[2]&&e[2].split(',').forEach(m=>add(m,parseInt(e[1]))));
+      if(!st.days.includes(today_())){const w=iso(monday(new Date()));st.targets[w]=st.targets[w]||st.target;st.days.push(today_())}
+      (st.done[today_()]||(st.done[today_()]=[])).push(k);save()}}
+    plan.append(d);
+  });
+}
+function drawYear(){
+  const n=new Date();n.setHours(12,0,0,0);
+  const wk=Math.floor(Math.round((n-new Date(2027,0,11,12))/864e5)/7)+1;
+  $('week').textContent=wk<1?'Your year starts on Monday 11 January.':wk>52?'You finished your year. Compare your first and latest check-ins.':'Week '+wk+' of 52'+(wk%8===0?': easy week, do half the sets.':'.');
+  $('check').disabled=false;$('checks').innerHTML='';
+  for(const c of st.checks){const li=document.createElement('li');li.textContent=c.d+': '+c.t;$('checks').append(li)}
+}
+const MEALS=[['Breakfast: skyr, oats, milk, banana',555,38,76,8],['Lunch: chicken, rice, veg',485,42,64,5],['Dinner: beef and lentil chilli',670,55,84,11],['Dinner: tuna tomato pasta',560,51,76,5],['Snack: 2 eggs on toast',235,17,17,11],['Snack: peanut butter toast',215,9,20,11]];
+const SHOP=['1 kg chicken breast £6.50','750 g 5% beef mince £5','4 tins tuna £3','18 eggs £3.20','2 kg skyr £6','4 pints semi-skimmed milk £1.65','1 kg oats 90p','1 kg rice £1','500 g wholewheat pasta 75p','Wholemeal loaf 75p','Frozen mixed veg £1.20','Frozen broccoli 90p','Onions £1','Bananas £1','Frozen berries £1.75','2 tins green lentils £1.10','2 tins tomatoes 95p','Peanut butter £1.20','Spices and oil £2'];
+const MAC=['Calories','Protein (g)','Carbs (g)','Fat (g)'];
+function eat(f){(st.food[today_()]||(st.food[today_()]=[])).push(f);save()}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
+function drawFood(){
+  const list=st.food[today_()]||[];
+  $('macros').innerHTML='';
+  MAC.forEach((name,i)=>{
+    const sum=Math.round(list.reduce((a,f)=>a+(Number(f[i+1])||0),0)),p=el('progress');
+    p.max=st.goals[i]||1;p.value=sum;
+    $('macros').append(el('small',name+': '+sum+' of '+st.goals[i]),p);
+  });
+  $('meals').innerHTML='';
+  for(const m of MEALS){const b=el('button','','log');b.textContent=m[0]+' ('+m[1]+' kcal, '+m[2]+' g protein)';b.style.marginBottom='.4rem';b.onclick=()=>eat([...m]);$('meals').append(b)}
+  $('eaten').innerHTML='';
+  if(!list.length)$('eaten').append(el('p','Nothing logged yet. Open Log a meal to add one.'));
+  list.forEach((f,i)=>{
+    const row=el('div','','m'),info=el('div'),x=el('button','×');
+    info.append(el('b',f[0]),el('small',f[1]+' kcal. Protein '+f[2]+' g, carbs '+f[3]+' g, fat '+f[4]+' g'));
+    x.setAttribute('aria-label','Remove '+f[0]);x.onclick=()=>{list.splice(i,1);save()};
+    row.append(info,x);$('eaten').append(row);
+  });
+  if(!$('goals').contains(document.activeElement)){
+    $('goals').innerHTML='';
+    MAC.forEach((name,i)=>{const l=el('label',name),n=el('input');n.type='number';n.min=0;n.value=st.goals[i];n.onchange=()=>{st.goals[i]=Math.max(0,+n.value||0);save()};l.append(n);$('goals').append(l)});
+  }
+  $('shop').innerHTML='';
+  for(const item of SHOP){const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';c.checked=st.shop.includes(item);c.onchange=()=>{st.shop=c.checked?[...st.shop,item]:st.shop.filter(s=>s!==item);save()};l.append(c,' '+item);$('shop').append(l)}
+  $('own').disabled=false;
+}
+function draw(){
+  drawFood();
+  drawYear();
+  drawMuscles(false);
+  const now=monday(new Date()),w=iso(now),need=st.targets[w]||st.target,n=count(w);
+  const m=MON[Math.abs(Math.round(now.getTime()/6048e5))%MON.length],done=n>=need,today=st.days.includes(iso(new Date()));
+  $('face').textContent=done?'🏆':m[0];
+  $('name').textContent=done?m[1]+' defeated':m[1];
+  $('hp').innerHTML='';
+  for(let i=0;i<need;i++){const b=document.createElement('i');if(i<n)b.className='gone';$('hp').append(b)}
+  $('msg').textContent=done?(st.treat?'Claim your reward: '+st.treat:'You won this week. Enjoy it.'):(need-n)+(need-n===1?' hit':' hits')+' left before Sunday night.';
+  $('go').textContent=today?'Today’s hit landed':'I went to the gym';
+  $('go').disabled=today;$('undo').hidden=!today;
+  const weeks=[...new Set(st.days.map(s=>iso(monday(s+'T12:00'))))];
+  $('wins').textContent=weeks.filter(won).length;
+  $('total').textContent=st.days.length;
+  let s=0,c=new Date(now);if(!won(w))c.setDate(c.getDate()-7);
+  while(won(iso(c))){s++;c.setDate(c.getDate()-7)}
+  $('streak').textContent=s;
+  $('target').value=need;
+  if(document.activeElement!==$('treat'))$('treat').value=st.treat;
+}
+let me=null;
+async function post(){
+  if(!me||!st.name)return;
+  const sets=Object.values(st.log).reduce((a,d)=>a+Object.values(d).reduce((x,y)=>x+(Number(y)||0),0),0);
+  try{await me.set({n:st.name,level:1+Math.floor(sets/30),visits:count(iso(monday(new Date()))),streak:+$('streak').textContent,week:iso(monday(new Date()))});$('bmsg').textContent=''}
+  catch(e){$('bmsg').textContent='Couldn’t update the leaderboard. Ask the owner of the game to check your access.'}
+}
+function showBoard(q){
+  const w=iso(monday(new Date())),ol=$('board');ol.innerHTML='';
+  q.docs.map(d=>d.data()).sort((a,b)=>(Number(b.level)||0)-(Number(a.level)||0)).forEach(p=>{
+    const li=document.createElement('li');
+    li.textContent=String(p.n).slice(0,20)+': level '+(Number(p.level)||1)+', '+(p.week===w?Number(p.visits)||0:0)+' visits this week, '+(p.week===w?Number(p.streak)||0:0)+' week streak';
+    ol.append(li)});
+}
+function save(){
+  draw();const copy=JSON.parse(JSON.stringify(st));
+  queue=queue.then(async()=>{
+    try{
+      if(ref)await ref.set(copy);else localStorage.setItem('gymquest',JSON.stringify(copy));
+      $('save').textContent='';
+    }catch(e){
+      try{localStorage.setItem('gymquest',JSON.stringify(copy));$('save').textContent='Saved on this device only.'}
+      catch(x){$('save').textContent='That didn’t save. Check your connection and try again.'}
+    }
+    await post();
+  });
+}
+$('go').onclick=()=>{const w=iso(monday(new Date()));st.targets[w]=st.targets[w]||st.target;st.days.push(iso(new Date()));save()};
+$('undo').onclick=()=>{st.days=st.days.filter(d=>d!==today_());delete st.log[today_()];delete st.done[today_()];save()};
+$('target').onchange=e=>{st.target=+e.target.value;st.targets[iso(monday(new Date()))]=st.target;save()};
+$('own').onclick=()=>{const name=$('fn').value.trim();if(!name)return $('fn').focus();const v=[...document.querySelectorAll('.fv')];eat([name,...v.map(i=>Math.max(0,+i.value||0))]);$('fn').value='';v.forEach(i=>i.value='')};
+$('clear').onclick=()=>{st.shop=[];save()};
+if(!window.claude){$('link').value=location.href;$('smsg').textContent='Send this link to your friends once the game is online.'}
+$('share').onclick=async()=>{
+  const url=$('link').value;
+  try{await navigator.share({title:'Gym Quest',url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('smsg').textContent='Link copied. Paste it to your friends.'}
+  catch(e){$('link').select();$('smsg').textContent='Press and hold the link above to copy it.'}
+};
+$('join').onclick=()=>{const n=$('nick').value.trim();if(!n)return $('nick').focus();st.name=n;$('leave').hidden=false;save()};
+$('leave').onclick=async()=>{try{await me.delete();st.name='';$('leave').hidden=true;save()}catch(e){$('bmsg').textContent='Couldn’t remove you. Try again.'}};
+$('check').onclick=()=>{const t=$('note').value.trim();if(!t)return;st.checks.push({d:today_(),t});$('note').value='';save()};
+$('treat').onchange=e=>{st.treat=e.target.value.trim();save()};
+(async()=>{
+  $('target').disabled=$('treat').disabled=true;
+  try{
+    const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user');
+    if(db&&user){
+      ref=db.doc('data/users/'+await user.id()+'/state');
+      const snap=await ref.get();
+      if(snap.exists)st=Object.assign(st,JSON.parse(JSON.stringify(snap.data())));
+      else{try{st=Object.assign(st,JSON.parse(localStorage.getItem('gymquest')||'{}'))}catch(e){}}
+      me=db.doc('board/'+await user.id());
+      db.collection('board').onSnapshot(showBoard,()=>{$('bmsg').textContent='Couldn’t load the leaderboard.'});
+    }else{
+      try{st=Object.assign(st,JSON.parse(localStorage.getItem('gymquest')||'{}'))}catch(e){}
+      $('save').textContent='Progress is saved on this device only.';
+    }
+  }catch(e){$('name').textContent='Couldn’t load your progress';$('msg').textContent='Reload the page to try again.';return}
+  $('target').disabled=$('treat').disabled=false;draw();
+  $('nick').value=st.name;$('join').disabled=!me;$('leave').hidden=!st.name;
+  if(!me)$('bmsg').textContent='The leaderboard isn’t available here.';
+  document.addEventListener('visibilitychange',draw);
+})();
+</script>
+</body>
+</html>
