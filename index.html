@@ -91,7 +91,7 @@ body:has(#tour:not([hidden])) main{padding-top:35vh}
 <input id="link" hidden readonly aria-label="Game link" value="https://claude.ai/artifact/9152CrJUBWq6REEuHydijk">
 <p id="smsg" aria-live="polite"></p>
 <details><summary>Leaderboard</summary>
-<p>Joining shows your name, level, muscle ranks, visits this week and streak to everyone who can open this game. Use a nickname, not your real name. Version 21. Your food log and check-ins are not shown.</p>
+<p>Joining shows your name, level, muscle ranks, visits this week and streak to everyone who can open this game. Use a nickname, not your real name. Version 29. Your food log and check-ins are not shown.</p>
 <input id="nick" maxlength="20" aria-label="Your nickname" placeholder="Your nickname">
 <button class="log" id="join" disabled>Join or update</button>
 <button id="leave" hidden>Leave leaderboard</button>
@@ -160,7 +160,7 @@ const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-
 const count=w=>st.days.filter(s=>iso(monday(s+'T12:00'))===w).length;
 const won=w=>count(w)>=(st.targets[w]||st.target);
 const MUS=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Core','Forearms','Traps','Lower back','Hip flexors','Adductors','Abductors','Tibialis','Neck','Calves'];
-const RANK=[['Bronze',4],['Silver',5],['Gold',6],['Platinum',6],['Diamond',8],['Champion',10],['Grand Champion',12]];
+const RANK=[['Bronze',12],['Silver',15],['Gold',18],['Platinum',18],['Diamond',24],['Champion',30],['Quester',36]];
 const NUM=['I','II','III','IV'];
 function rankOf(total){
   let lo=0,i=0;
@@ -168,7 +168,7 @@ function rankOf(total){
     if(total<lo+cost)return {name:i||total?`${name} ${NUM[t]}, Div ${NUM[v]}`:'Unranked',lo,hi:lo+cost};
     lo+=cost;i++;
   }
-  return {name:'Supersonic Legend',lo,hi:lo};
+  return {name:'Quest Bro',lo,hi:lo};
 }
 const PLAN={
 Mon:['Monday: chest, triceps, upper abs','70–80 min',[['Bench press','4 × 5–8, rest 3 min','Chest'],['Incline dumbbell press','3 × 8–10, rest 2 min','Chest'],['Cable fly','3 × 12–15, rest 90 sec','Chest'],['Close-grip bench press','3 × 6–10, rest 2 min','Triceps'],['Overhead triceps extension','3 × 10–15, rest 90 sec','Triceps'],['Cable crunch','3 × 10–15, rest 1 min','Core']]],
@@ -212,7 +212,7 @@ function cheer(){
   ups=[];taskDone=false;
 }
 const totalFor=m=>Object.values(st.log).reduce((a,d)=>a+(Number(d[m])||0),0);
-const TIER=[['Unranked','#6b6b76',110],['Bronze','#b9774a',131],['Silver','#aeb9c9',147],['Gold','#e0ad2b',165],['Platinum','#3fc6dc',196],['Diamond','#4b7bff',220],['Champion','#a460ff',247],['Grand','#ff4563',294],['Supersonic','#f3c9ff',330]];
+const TIER=[['Unranked','#6b6b76',110],['Bronze','#b9774a',131],['Silver','#aeb9c9',147],['Gold','#e0ad2b',165],['Platinum','#3fc6dc',196],['Diamond','#4b7bff',220],['Champion','#a460ff',247],['Quester','#ff4563',294],['Quest Bro','#f3c9ff',330]];
 const lvOf=m=>Math.max(0,TIER.findIndex(t=>rankOf(totalFor(m)).name.startsWith(t[0])));
 const SIL='M100 42L88 42Q88 64 82 70L62 76Q44 80 43 100L46 130Q40 146 38 156Q28 184 32 214L30 232L40 236L44 216Q58 184 59 158L68 130L72 118Q72 150 78 172Q64 190 66 214Q60 250 70 296Q62 326 72 356L80 384L74 396L90 396L90 382Q98 354 98 334Q102 312 96 298Q102 260 100 210Z';
 const ARM=['Forearms','M45 154L56 157Q56 180 42 214L34 212Q32 176 45 154Z',45,182,108];
@@ -237,29 +237,34 @@ const REAR=[NECK,['Traps','M100 50L90 56Q86 70 63 80L86 89L100 134Z',90,82,35],
 ['Hamstrings','M70 233Q65 270 76 300L83 295Q78 262 84 237Z',75,265,95],['Hamstrings','M86 237Q79 270 86 298L96 296Q101 262 98 232Z',91,265,85],
 ['Calves','M84 305Q65 322 74 349Q82 357 86 340Z',78,330,105],['Calves','M88 305Q101 324 95 347Q88 355 87 338Z',93,330,75],['Calves','M76 354L86 346L94 352L89 381L83 381Z',85,362,90]];
 let picked=null,repsPer=10;
+const mix=(a,b,p)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-p)+parseInt(b.substr(i,2),16)*p).toString(16).padStart(2,'0')).join('');
 function figure(pre,level,sel){
-  let defs='',out='';
-  TIER.forEach((t,i)=>{defs+=`<radialGradient id="${pre}g${i}" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".22" stop-color="${t[1]}"/><stop offset=".75" stop-color="${t[1]}"/><stop offset="1" stop-color="#12060f"/></radialGradient>`});
+  let defs=`<linearGradient id="${pre}sh" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient><linearGradient id="${pre}sk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17111f"/><stop offset=".6" stop-color="#3a2d45"/><stop offset="1" stop-color="#221a2b"/></linearGradient>`,out='';
+  TIER.forEach((t,i)=>{const c=t[1];defs+=`<radialGradient id="${pre}g${i}" cx=".36" cy=".3" r=".82"><stop offset="0" stop-color="${mix(c,'#ffffff',.7)}"/><stop offset=".32" stop-color="${c}"/><stop offset=".72" stop-color="${mix(c,'#12041c',.45)}"/><stop offset="1" stop-color="${mix(c,'#08020d',.82)}"/></radialGradient>`});
+  const names=[...new Set([...FRONT,...REAR].map(x=>x[0]))],avg=Math.round(names.reduce((a,m)=>a+level(m),0)/names.length),glow=TIER[avg][1];
+  defs+=`<radialGradient id="${pre}au"><stop offset="0" stop-color="${glow}" stop-opacity="${.18+avg*.07}"/><stop offset=".6" stop-color="${glow}" stop-opacity="${.05+avg*.025}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>`;
   let n=0;
   [FRONT,REAR].forEach((view,v)=>{
-    out+=`<g transform="translate(${v*200})">`;
+    out+=`<g transform="translate(${v*200})"><ellipse cx="100" cy="205" rx="100" ry="210" fill="url(#${pre}au)"/><ellipse cx="100" cy="397" rx="52" ry="7" fill="#000" opacity=".6"/><ellipse cx="100" cy="397" rx="44" ry="5" fill="none" stroke="${glow}" opacity=".7"/>`;
+    if(avg>5)for(let i=0;i<22;i++)out+=`<circle cx="${18+(i*71)%164}" cy="${30+(i*97)%340}" r="${.6+(i%3)*.5}" fill="${mix(glow,'#ffffff',.5)}" opacity=".8"/>`;
+    out+=`<g transform="translate(100 396) scale(${.88+avg*.029} ${.95+avg*.009}) translate(-100 -396)">`;
     for(const flip of ['','translate(200) scale(-1 1)']){
-      out+=`<g transform="${flip}"><path d="${SIL}" fill="#2a1f2c" stroke="#8b5cf6" stroke-opacity=".35"/>`;
+      out+=`<g transform="${flip}"><path d="${SIL}" fill="url(#${pre}sk)" stroke="${glow}" stroke-opacity=".75" stroke-width="1.2"/><path d="M33 218l-1 12M36 219l0 14M40 219l1 13M76 394l3-5M81 395l2-6M86 395l1-6" stroke="#0b0710" stroke-width=".8" fill="none"/>`;
       for(const [m,d,x,y,ang] of view){
-        const lv=level(m),k=.74+lv*.042,id=pre+'c'+(n++);
+        const lv=level(m),k=.76+lv*.05,id=pre+'c'+(n++),c=TIER[lv][1];
         defs+=`<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-        out+=`<g data-part="${m}" transform="translate(${x} ${y}) scale(${k} ${.9+lv*.015}) translate(${-x} ${-y})"><path d="${d}" fill="url(#${pre}g${lv})" stroke="${sel===m?'#fff':'#0b0710'}" stroke-width="${sel===m?1.8:1}"/><g clip-path="url(#${id})" fill="none"><g transform="rotate(${ang} ${x} ${y})">`;
-        if(lv)for(let o=-42,step=10-lv;o<=42;o+=step){
-          const p=`M${x-48} ${y+o}Q${x} ${y+o-4} ${x+48} ${y+o}`;
-          out+=`<path d="${p}" stroke="#000" stroke-opacity=".4" stroke-width=".8"/><path d="${p}" transform="translate(0 1)" stroke="#fff" stroke-opacity=".22" stroke-width=".5"/>`;
+        out+=`<g data-part="${m}" transform="translate(${x} ${y}) scale(${k} ${.91+lv*.015}) translate(${-x} ${-y})"><path d="${d}" transform="translate(1 2.2)" fill="#000" opacity=".55"/><path d="${d}" fill="url(#${pre}g${lv})"/><g clip-path="url(#${id})" fill="none" stroke-linecap="round"><g transform="rotate(${ang} ${x} ${y})">`;
+        for(let o=-40,j=0,step=11-lv;lv&&o<=40;o+=step,j++){
+          const p=`M${x-44} ${y+o*.55}Q${x} ${y+o*1.2-2} ${x+44} ${y+o*.55}`;
+          out+=`<path d="${p}" stroke="#0a0210" stroke-opacity=".5" stroke-width="${j%2?.55:1.1}"/><path d="${p}" transform="translate(0 1.1)" stroke="#fff" stroke-opacity=".28" stroke-width=".45"/>`;
         }
-        out+='</g></g></g>';
+        out+=`</g></g><path d="${d}" fill="url(#${pre}sh)"/><path d="${d}" fill="none" stroke="${sel===m?'#fff':mix(c,'#000000',.7)}" stroke-width="${sel===m?2:1.2}"/><path d="${d}" fill="none" stroke="${mix(c,'#ffffff',.55)}" stroke-width=".45" opacity=".75" transform="translate(-.4 -.6)"/></g>`;
       }
-      out+='</g>';
+      out+=`<g fill="none" stroke="#f5ecff" stroke-opacity=".35" stroke-linecap="round">${v?'<path d="M99.5 50V184M80 298q6 4 14 0"/>':'<path d="M99 79q-10-3-24 0M99.5 82V196M80 296q6-7 14-1q0 10-7 12q-6-3-7-11M73 124l8 4M73 133l9 4M75 142l8 4"/>'}</g></g>`;
     }
-    out+='</g>';
+    out+='</g></g>';
   });
-  return `<defs>${defs}</defs>${out}<g fill="#a1a1ad" font-size="11" text-anchor="middle"><text x="100" y="414">FRONT</text><text x="300" y="414">BACK</text></g>`;
+  return `<defs>${defs}</defs>${out}<g fill="#c4b5fd" font-size="11" letter-spacing="3" text-anchor="middle"><text x="100" y="415">FRONT</text><text x="300" y="415">BACK</text></g>`;
 }
 function drawBody(){$('body').innerHTML=figure('me',lvOf,picked);detail()}
 const lvTotal=t=>Math.max(0,TIER.findIndex(x=>rankOf(t).name.startsWith(x[0])));
