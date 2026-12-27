@@ -55,6 +55,15 @@ progress{width:100%;accent-color:#8b5cf6}
 .rank{font-weight:700}
 figure{margin:0}figure img{width:100%;border-radius:.7rem}
 #recap{text-align:left}
+#go{background:#3a3a44;box-shadow:none}#go.on{background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 0 16px #8b5cf6aa;opacity:1}
+#tour{position:fixed;left:.75rem;right:.75rem;bottom:0;margin:0 auto calc(.75rem + env(safe-area-inset-bottom,0px));max-width:26rem;max-height:55vh;overflow:auto;z-index:20;padding:1rem;text-align:center;background:#17171e;border:2px solid #8b5cf6;border-radius:1.1rem;box-shadow:0 0 30px #000}
+#tour[hidden]{display:none}#tour .row{display:flex;gap:.5rem;margin:.75rem 0 .25rem}#tour .row button{flex:1;padding:.6rem;border-radius:.6rem}
+.spot{outline:3px solid #c4b5fd!important;outline-offset:3px;box-shadow:0 0 0 6px #8b5cf655,0 0 24px #8b5cf6!important;animation:pulse 1.2s ease-in-out infinite;scroll-margin-top:5rem}
+.still{pointer-events:none}@keyframes pulse{50%{outline-color:#7c3aed}}
+@media(prefers-reduced-motion:reduce){.spot{animation:none}}
+#tour progress{height:.4rem}#tour h2{margin:.4rem 0}#tour p{margin:.4rem 0}#tour .task{font-weight:700;color:#c4b5fd}
+body:has(#tour:not([hidden])){padding-bottom:60vh}
+body:has(#tour:not([hidden])) main{padding-top:35vh}
 </style>
 </head>
 <body>
@@ -65,12 +74,12 @@ figure{margin:0}figure img{width:100%;border-radius:.7rem}
   <h2 id="name">Loading…</h2>
   <div id="hp"></div>
   <p id="msg" aria-live="polite"></p>
-  <button id="go" disabled>I went to the gym</button>
+  <button id="go" disabled>Log gym day</button>
   <button id="undo" hidden>Undo today’s visit</button>
 </div>
 <div class="stats">
-  <div><b id="streak">0</b>week streak</div>
-  <div><b id="wins">0</b>monsters beaten</div>
+  <div><b id="streak">0</b>day streak</div>
+  <div><b id="wins">0</b>Physique Points today</div>
   <div><b id="total">0</b>visits</div>
 </div>
 <h3>Done this week</h3>
@@ -79,17 +88,18 @@ figure{margin:0}figure img{width:100%;border-radius:.7rem}
 <div id="muscles"></div>
 <h3>Friends</h3>
 <button class="log" id="share">Share game with friends</button>
-<input id="link" readonly aria-label="Game link" value="https://claude.ai/artifact/9152CrJUBWq6REEuHydijk">
-<p id="smsg" aria-live="polite">Friends can only open this link once you’ve given them access using Claude’s Share button.</p>
+<input id="link" hidden readonly aria-label="Game link" value="https://claude.ai/artifact/9152CrJUBWq6REEuHydijk">
+<p id="smsg" aria-live="polite"></p>
 <details><summary>Leaderboard</summary>
-<p>Joining shows your name, level, visits this week and streak to everyone who can open this game. Use a nickname, not your real name. Version 7. Your food log and check-ins are not shown.</p>
+<p>Joining shows your name, level, muscle ranks, visits this week and streak to everyone who can open this game. Use a nickname, not your real name. Version 21. Your food log and check-ins are not shown.</p>
 <input id="nick" maxlength="20" aria-label="Your nickname" placeholder="Your nickname">
 <button class="log" id="join" disabled>Join or update</button>
 <button id="leave" hidden>Leave leaderboard</button>
 <p id="bmsg" aria-live="polite"></p><ol id="board"></ol></details>
 <h3>Food today</h3>
 <div class="m"><div id="macros"></div></div>
-<details><summary>Log a meal</summary><p>Macros are estimates for the meal prep portions.</p><div id="meals"></div>
+<div class="arena" id="menu"></div>
+<details><summary>Log a meal</summary><p>Macros are estimates for the meal prep portions.</p><div id="meals"></div><button id="unfood">Undo last meal</button>
 <p>Something else (check the packet):</p>
 <input id="fn" maxlength="40" aria-label="Food name" placeholder="Food name">
 <input class="fv" type="number" min="0" inputmode="decimal" aria-label="Calories" placeholder="Calories (kcal)">
@@ -97,10 +107,9 @@ figure{margin:0}figure img{width:100%;border-radius:.7rem}
 <input class="fv" type="number" min="0" inputmode="decimal" aria-label="Carbs" placeholder="Carbs (g)">
 <input class="fv" type="number" min="0" inputmode="decimal" aria-label="Fat" placeholder="Fat (g)">
 <button class="log" id="own" disabled>Add food</button></details>
-<details open><summary>Eaten today</summary><div id="eaten"></div></details>
 <details><summary>Daily targets</summary><div id="goals"></div></details>
-<details><summary>Shopping list, about £39.90</summary><p>Estimated prices.</p><div id="shop"></div><button class="log" id="clear">Untick all for a new week</button></details>
-<details><summary>Sunday meal prep</summary><ol><li>Make 4 portions of beef and lentil chilli (Mon–Thu dinners). Save some tomatoes for the pasta.</li><li>Cook chicken, rice and veg for 7 lunches.</li><li>Cool quickly, fridge what you’ll eat within a day and freeze the rest. Defrost in the fridge and reheat until steaming hot.</li><li>Cook tuna pasta fresh on Friday for Fri–Sun.</li></ol></details>
+<details><summary>Shopping list</summary><p>Estimated prices.</p><div id="shop"></div><button class="log" id="clear">Untick all for a new week</button></details>
+<details><summary>Sunday meal prep</summary><ol><li>Cook your chosen lunches and dinners in batches.</li><li>Cool quickly, fridge what you’ll eat within a day and freeze the rest.</li><li>Defrost in the fridge and reheat until steaming hot.</li></ol></details>
 <h3>Your year</h3>
 <div class="arena" id="recap"></div>
 <div class="arena"><h2>Weight</h2><svg id="chart" viewBox="0 0 340 195" style="width:100%" role="img" aria-label="Weight in kilograms by month"></svg>
@@ -139,12 +148,13 @@ figure{margin:0}figure img{width:100%;border-radius:.7rem}
 <h3>Your physique</h3>
 <div class="arena"><svg id="body" viewBox="0 0 400 420" role="img" aria-label="Front and back muscle figure"></svg>
 <div id="part" aria-live="polite"></div></div>
+<h2>Physique leaderboard</h2><div id="rivals"><p>Join the leaderboard in Friends to appear here.</p></div>
 </main>
 <div id="toast" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
 const MON=[['👹','Sofa Ogre'],['🐙','Snooze Kraken'],['👻','Excuse Ghost'],['🐉','Takeaway Dragon'],['🧟','Scroll Zombie'],['🦥','Sloth King'],['👾','Rain-Check Invader']];
-let st={days:[],targets:{},target:3,treat:'',log:{},done:{},checks:[],food:{},shop:[],goals:[2200,150,250,60],reps:{},weights:{},name:''},ref=null,queue=Promise.resolve();
+let st={days:[],targets:{},target:3,treat:'',log:{},done:{},checks:[],food:{},shop:[],goals:[2200,150,250,60],reps:{},sched:{},menu:{},weights:{},name:''},ref=null,queue=Promise.resolve();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
 const count=w=>st.days.filter(s=>iso(monday(s+'T12:00'))===w).length;
@@ -167,22 +177,38 @@ Wed:['Wednesday: back, biceps, lower abs','80–90 min',[['Pull-up or lat pulldo
 Thu:['Thursday: quads, forearms, obliques','85–95 min',[['Back squat','4 × 5–8, rest 3 min','Quads,Glutes'],['Leg press','3 × 8–12, rest 2 min','Quads,Glutes'],['Leg extension','3 × 12–15, rest 90 sec','Quads'],['Hip adduction machine','3 × 10–15, rest 90 sec','Adductors'],['Wrist curl','3 × 12–15, rest 1 min','Forearms'],['Reverse curl','3 × 10–12, rest 1 min','Forearms'],['Cable woodchop (each side)','3 × 10–12, rest 1 min','Core'],['Side plank (each side)','3 × 30–45 sec, rest 1 min','Core']]],
 Fri:['Friday: shoulders and abs','75–90 min',[['Overhead press','4 × 5–8, rest 3 min','Shoulders'],['Dumbbell lateral raise','4 × 12–15, rest 1 min','Shoulders'],['Reverse pec deck','3 × 12–15, rest 90 sec','Shoulders'],['Face pull','2 × 12–15, rest 90 sec','Shoulders'],['Dumbbell shrug','3 × 10–15, rest 90 sec','Traps'],['Cable external rotation (light)','2 × 12–15, rest 1 min','Shoulders'],['Neck curl and extension (very light)','2 × 15–20, rest 1 min','Neck'],['Ab wheel rollout','3 × 6–12, rest 90 sec','Core'],['Decline sit-up','3 × 10–15, rest 1 min','Core']]],
 Sat:['Saturday: VO2 max cardio','About 40 min',[['Warm-up','10 min easy',''],['Intervals (bike, run or rower)','4 rounds: 4 min hard, 3 min easy',''],['Cool-down','5 min easy','']]],
-Sun:['Sunday: rest','No gym',[]]};
+Sun:['Sunday: rest','No gym',[]],
+Mon2:['Alt: chest, triceps, upper abs (short, dumbbells)','45–55 min',[['Dumbbell bench press','4 × 8–10, rest 2 min','Chest'],['Press-up','3 × 10–20, rest 90 sec','Chest'],['Dips','3 × 6–12, rest 2 min','Triceps,Chest'],['Skull crusher','3 × 10–12, rest 90 sec','Triceps'],['Crunch','3 × 15–20, rest 1 min','Core']]],
+Tue2:['Alt: hamstrings and calves (short)','45–55 min',[['Dumbbell Romanian deadlift','4 × 8–12, rest 2 min','Hamstrings,Glutes'],['Lying leg curl','4 × 10–12, rest 90 sec','Hamstrings'],['Glute bridge','3 × 12–15, rest 90 sec','Glutes'],['Single-leg calf raise','4 × 10–15, rest 1 min','Calves'],['Tibialis raise','2 × 15–20, rest 1 min','Tibialis']]],
+Wed2:['Alt: back, biceps, lower abs (machines)','50–60 min',[['Chest-supported row','4 × 8–12, rest 2 min','Back'],['Close-grip pulldown','3 × 10–12, rest 2 min','Back'],['Back extension','3 × 12–15, rest 90 sec','Lower back'],['Hammer curl','3 × 10–12, rest 90 sec','Biceps,Forearms'],['Preacher curl','3 × 10–12, rest 90 sec','Biceps'],['Reverse crunch','3 × 12–15, rest 1 min','Core,Hip flexors']]],
+Thu2:['Alt: quads, forearms, obliques (dumbbells)','50–60 min',[['Goblet squat','4 × 10–12, rest 2 min','Quads,Glutes'],['Walking lunge','3 × 10–12, rest 2 min','Quads,Glutes'],['Cossack squat','3 × 8–10, rest 90 sec','Adductors,Quads'],['Farmer carry','3 × 30–45 sec, rest 90 sec','Forearms,Traps'],['Russian twist','3 × 15–20, rest 1 min','Core']]],
+Fri2:['Alt: shoulders and abs (short, dumbbells)','40–50 min',[['Seated dumbbell press','4 × 8–10, rest 2 min','Shoulders'],['Arnold press','3 × 10–12, rest 90 sec','Shoulders'],['Lean-away lateral raise','3 × 12–15, rest 1 min','Shoulders'],['Upright row','3 × 10–12, rest 90 sec','Traps,Shoulders'],['Hanging leg raise','3 × 8–12, rest 90 sec','Core,Hip flexors']]],
+Sat2:['Alt: steady cardio','35–45 min',[['Warm-up','5 min easy',''],['Steady run, bike or swim','30 min, able to talk',''],['Cool-down','5 min easy','']]]};
 const today_=()=>iso(new Date());
 let audio=null,ups=[],taskDone=false,myId=null,behind=null,toastTimer;
 function unlock(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   audio=audio||new A();if(audio.state!=='running')audio.resume()}
 document.addEventListener('click',unlock,true);
-function play(notes,type){
+let linger=false,bus=null;
+function tone(type,from,to,at,dur,vol,wobble){
   if(!audio)return;
-  notes.forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.11;
-    o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);
-    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.26)});
+  const t=audio.currentTime+at,o=audio.createOscillator(),g=audio.createGain(),v=audio.createGain();
+  o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  const len=linger?5.5-at:dur;
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+(linger?.18:.02));if(linger)g.gain.exponentialRampToValueAtTime(vol*.55,t+len*.45);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(v).connect(linger?bus:audio.destination);o.start(t);o.stop(t+len+.05);
+  if(wobble){const l=audio.createOscillator(),d=audio.createGain();l.frequency.value=wobble;d.gain.value=.9;l.connect(d).connect(v.gain);l.start(t);l.stop(t+len+.05)}
 }
+const SFX={
+  task(){tone('square',988,988,0,.08,.08);tone('square',1319,1319,.09,.4,.08)},
+  rank(){[0,.12,.24].forEach(a=>tone('square',523,523,a,.09,.1));tone('square',784,784,.38,.25,.1);tone('square',1047,1047,.62,.7,.1,7)},
+  overtake(){tone('sawtooth',180,1600,0,.45,.1);tone('sine',90,45,.45,.35,.4)},
+  tour(){tone('sine',320,950,0,.13,.2)}
+};
 function toast(text){$('toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500)}
 function cheer(){
-  if(ups.length){play([523,659,784,1047,1319],'square');toast('Rank up! '+ups.join('. '))}
-  else if(taskDone){play([660,990],'triangle');toast('Task complete')}
+  if(ups.length){SFX.rank();toast('Rank up! '+ups.join('. '))}
+  else if(taskDone){SFX.task();toast('Task complete')}
   ups=[];taskDone=false;
 }
 const totalFor=m=>Object.values(st.log).reduce((a,d)=>a+(Number(d[m])||0),0);
@@ -211,18 +237,18 @@ const REAR=[NECK,['Traps','M100 50L90 56Q86 70 63 80L86 89L100 134Z',90,82,35],
 ['Hamstrings','M70 233Q65 270 76 300L83 295Q78 262 84 237Z',75,265,95],['Hamstrings','M86 237Q79 270 86 298L96 296Q101 262 98 232Z',91,265,85],
 ['Calves','M84 305Q65 322 74 349Q82 357 86 340Z',78,330,105],['Calves','M88 305Q101 324 95 347Q88 355 87 338Z',93,330,75],['Calves','M76 354L86 346L94 352L89 381L83 381Z',85,362,90]];
 let picked=null,repsPer=10;
-function drawBody(){
+function figure(pre,level,sel){
   let defs='',out='';
-  TIER.forEach((t,i)=>{defs+=`<radialGradient id="g${i}" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".22" stop-color="${t[1]}"/><stop offset=".75" stop-color="${t[1]}"/><stop offset="1" stop-color="#12060f"/></radialGradient>`});
+  TIER.forEach((t,i)=>{defs+=`<radialGradient id="${pre}g${i}" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".22" stop-color="${t[1]}"/><stop offset=".75" stop-color="${t[1]}"/><stop offset="1" stop-color="#12060f"/></radialGradient>`});
   let n=0;
   [FRONT,REAR].forEach((view,v)=>{
     out+=`<g transform="translate(${v*200})">`;
     for(const flip of ['','translate(200) scale(-1 1)']){
       out+=`<g transform="${flip}"><path d="${SIL}" fill="#2a1f2c" stroke="#8b5cf6" stroke-opacity=".35"/>`;
       for(const [m,d,x,y,ang] of view){
-        const lv=lvOf(m),k=.74+lv*.042,id='c'+(n++);
+        const lv=level(m),k=.74+lv*.042,id=pre+'c'+(n++);
         defs+=`<clipPath id="${id}"><path d="${d}"/></clipPath>`;
-        out+=`<g data-part="${m}" transform="translate(${x} ${y}) scale(${k} ${.9+lv*.015}) translate(${-x} ${-y})"><path d="${d}" fill="url(#g${lv})" stroke="${picked===m?'#fff':'#0b0710'}" stroke-width="${picked===m?1.8:1}"/><g clip-path="url(#${id})" fill="none"><g transform="rotate(${ang} ${x} ${y})">`;
+        out+=`<g data-part="${m}" transform="translate(${x} ${y}) scale(${k} ${.9+lv*.015}) translate(${-x} ${-y})"><path d="${d}" fill="url(#${pre}g${lv})" stroke="${sel===m?'#fff':'#0b0710'}" stroke-width="${sel===m?1.8:1}"/><g clip-path="url(#${id})" fill="none"><g transform="rotate(${ang} ${x} ${y})">`;
         if(lv)for(let o=-42,step=10-lv;o<=42;o+=step){
           const p=`M${x-48} ${y+o}Q${x} ${y+o-4} ${x+48} ${y+o}`;
           out+=`<path d="${p}" stroke="#000" stroke-opacity=".4" stroke-width=".8"/><path d="${p}" transform="translate(0 1)" stroke="#fff" stroke-opacity=".22" stroke-width=".5"/>`;
@@ -233,8 +259,22 @@ function drawBody(){
     }
     out+='</g>';
   });
-  $('body').innerHTML=`<defs>${defs}</defs>${out}<g fill="#a1a1ad" font-size="11" text-anchor="middle"><text x="100" y="414">FRONT</text><text x="300" y="414">BACK</text></g>`;
-  detail();
+  return `<defs>${defs}</defs>${out}<g fill="#a1a1ad" font-size="11" text-anchor="middle"><text x="100" y="414">FRONT</text><text x="300" y="414">BACK</text></g>`;
+}
+function drawBody(){$('body').innerHTML=figure('me',lvOf,picked);detail()}
+const lvTotal=t=>Math.max(0,TIER.findIndex(x=>rankOf(t).name.startsWith(x[0])));
+let rivals=[];
+function drawRivals(){
+  const box=$('rivals');box.innerHTML='';
+  if(!rivals.length)box.append(el('p','Join the leaderboard in Friends to appear here.'));
+  rivals.slice(0,10).forEach((p,i)=>{
+    const c=el('div','','arena'),m=p.m||{};
+    c.append(el('b','#'+(i+1)+' '+String(p.n).slice(0,20)+' · '+(Number(p.mmr)||0)+' PP'));
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 400 420');svg.style.width='100%';
+    svg.innerHTML=figure('r'+i,part=>lvTotal(Number(m[part])||0),null);c.append(svg);
+    if(!p.m)c.append(el('small','Muscle ranks appear once they open the new version.'));
+    box.append(c);
+  });
 }
 function detail(){
   const box=$('part');
@@ -243,20 +283,32 @@ function detail(){
   let reps=0,last='Not yet',week=0;const weeks={};
   for(const d of Object.keys(st.log).sort()){const v=Number(st.log[d][m])||0;if(!v)continue;last=d;const key=iso(monday(d+'T12:00'));weeks[key]=(weeks[key]||0)+v;if(key===w)week+=v;reps+=Number((st.reps[d]||{})[m])||0}
   const ex=[...new Set(Object.values(PLAN).flatMap(p=>p[2]).filter(e=>e[2]&&e[2].split(',').includes(m)).map(e=>e[0]))];
-  const cells=[['Total sets',total],['Total reps',reps],['Sets this week',week],['Best week',Math.max(0,...Object.values(weeks))+' sets'],['Last trained',last],['To next rank',k.hi>k.lo?(k.hi-total)+' sets':'Maxed']];
+  const cells=[['PP',total*10],['Total sets',total],['Total reps',reps],['Sets this week',week],['Best week',Math.max(0,...Object.values(weeks))+' sets'],['Last trained',last],['To next rank',k.hi>k.lo?(k.hi-total)*10+' PP':'Maxed']];
   box.innerHTML=`<h2 style="color:${TIER[lvOf(m)][1]}">${m}</h2><p class="rank" style="color:${TIER[lvOf(m)][1]};text-shadow:0 0 7px ${TIER[lvOf(m)][1]}88">${k.name}</p><progress max="${k.hi-k.lo||1}" value="${k.hi>k.lo?total-k.lo:1}"></progress><div class="grid">${cells.map(c=>`<div><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div><p><small>Trained by: ${ex.join(', ')||'add your own sets'}</small></p><label>Reps in this set<input id="rp" type="number" min="1" max="100" value="${repsPer}"></label><button class="log" id="addset">Log 1 set</button>`;
   $('rp').onchange=e=>repsPer=Math.max(1,Math.min(100,+e.target.value||10));
   $('addset').onclick=()=>{repsPer=Math.max(1,Math.min(100,+$('rp').value||10));add(m,1,repsPer);save()};
 }
 function aura(lv){
-  if(!audio)return;const t=audio.currentTime,base=TIER[lv][2];
-  [1,1.5,2,2.5,3,4].slice(0,2+Math.ceil(lv/2)).forEach((h,i)=>{
-    const o=audio.createOscillator(),g=audio.createGain();
-    o.type=lv>5&&i>1?'sawtooth':lv>2?'triangle':'sine';
-    o.frequency.setValueAtTime(base*h*.97,t);o.frequency.linearRampToValueAtTime(base*h*1.01+i,t+1.2);
-    g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09/(i+1),t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.1+lv*.12);
-    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+1.2+lv*.12);
-  });
+  if(!audio)return;
+  if(bus){bus.gain.cancelScheduledValues(audio.currentTime);bus.gain.setTargetAtTime(0,audio.currentTime,.08)}
+  bus=audio.createGain();bus.gain.value=.7;bus.gain.setValueAtTime(.7,audio.currentTime+4.5);bus.gain.linearRampToValueAtTime(0,audio.currentTime+5.5);bus.connect(audio.destination);
+  const echo=audio.createDelay(),back=audio.createGain();echo.delayTime.value=.23;back.gain.value=.4;
+  bus.connect(echo);echo.connect(back).connect(echo);echo.connect(audio.destination);
+  back.gain.setValueAtTime(.4,audio.currentTime+5);back.gain.linearRampToValueAtTime(0,audio.currentTime+5.3);
+  const old=bus;setTimeout(()=>{old.disconnect();back.disconnect();echo.disconnect()},5600);
+  linger=true;
+  [
+    ()=>tone('sine',150,90,0,.4,.4),
+    ()=>{tone('triangle',110,108,0,1.2,.25);tone('sine',277,275,0,.9,.1)},
+    ()=>{tone('sine',1760,1760,0,1.4,.15);tone('sine',4186,4186,0,.5,.05)},
+    ()=>[523,659,784].forEach(f=>tone('triangle',f,f,0,1.3,.1)),
+    ()=>{tone('sine',880,880,0,1.5,.18,12);tone('sine',1320,1320,0,1.5,.1,9)},
+    ()=>[2093,1568,2637,1976,3136,2349].forEach((f,i)=>tone('sine',f,f,i*.09,.35,.1)),
+    ()=>[110,165,220].forEach(f=>tone('sawtooth',f,f*2,0,1.3,.07)),
+    ()=>{tone('square',98,98,0,1.6,.1,5);tone('square',117,117,0,1.6,.08,5)},
+    ()=>{tone('sawtooth',60,2400,0,1,.07);[1047,1319,1568,2093].forEach(f=>tone('sine',f,f,.95,1.6,.09,16))}
+  ][lv]();
+  linger=false;
 }
 function pick(m){picked=m;unlock();aura(lvOf(m));drawBody()}
 $('body').onclick=e=>{const g=e.target.closest('[data-part]');if(g)pick(g.dataset.part)};
@@ -305,7 +357,7 @@ function drawRecap(){
   const sum=o=>Object.values(o||{}).reduce((a,v)=>a+(Number(v)||0),0);
   const sets=inYear(st.log).reduce((a,d)=>a+sum(st.log[d]),0),reps=inYear(st.reps).reduce((a,d)=>a+sum(st.reps[d]),0);
   const eaten=Math.round(inYear(st.food).reduce((a,d)=>a+st.food[d].reduce((b,f)=>b+(Number(f[1])||0),0),0));
-  const cardio=inYear(st.done).filter(d=>st.done[d].includes('Sat')).length;
+  const cardio=inYear(st.done).filter(d=>st.done[d].some(k=>k.startsWith('Sat'))).length;
   const cells=[['Total sets',sets],['Total reps',reps],['Gym visits',st.days.filter(d=>d.startsWith(y)).length],['Calories eaten',eaten],['Exercise burn (rough)',sets*7+cardio*350]];
   $('recap').innerHTML=`<h2>${y} recap</h2><div class="grid">${cells.map(c=>`<div><small>${c[0]}</small><b>${c[1].toLocaleString()}</b></div>`).join('')}</div><p><small>Eaten counts only food you log. Burn assumes about 7 kcal a set and 350 per cardio session, not your everyday burn.</small></p>`;
   const pts=[];
@@ -321,12 +373,14 @@ function drawRecap(){
   $('wlast').textContent=last?'Latest: '+st.weights[last]+' kg on '+last:'No weight logged yet.';
 }
 $('wsave').onclick=()=>{const v=+$('kg').value;if(!(v>=25&&v<=350)){$('wlast').textContent='Enter your weight in kg, for example 72.5.';return}st.weights[today_()]=v;$('kg').value='';save()};
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const workout=k=>k==='Sun'?'Rest':PLAN[k][0].replace(/^\w+: /,'');
 function drawTasks(){
   const w=iso(monday(new Date())),mine=d=>iso(monday(d+'T12:00'))===w;
   const done=new Set(Object.keys(st.done).filter(mine).flatMap(d=>st.done[d]));
   const box=$('tasks');box.innerHTML='';
   box.append(el('b',count(w)+' gym visits'));
-  for(const k in PLAN)if(PLAN[k][2].length)box.append(el('small',(done.has(k)?'✅ ':'⬜ ')+PLAN[k][0]));
+  for(const day of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']){const k=st.sched[day]||day;if(PLAN[k][2].length)box.append(el('small',(done.has(k)?'✅ ':'⬜ ')+day+': '+workout(k)))}
 }
 function add(mus,n,reps=10){
   const had=(st.log[today_()]||{})[mus]||0;
@@ -348,22 +402,23 @@ function drawMuscles(locked){
     all+=total;
     const k=rankOf(total),top=k.hi===k.lo;
     const row=document.createElement('div');row.className='m';
-    row.innerHTML=`<div><b>${m}</b><small class="rank" style="color:${TIER[lvOf(m)][1]};text-shadow:0 0 7px ${TIER[lvOf(m)][1]}88">${k.name}</small><progress max="${top?1:k.hi-k.lo}" value="${top?1:total-k.lo}"></progress><small>${total} sets${top?'':', '+(k.hi-total)+' to rank up'}. ${week} this week.</small></div><button aria-label="Remove a ${m} set">−</button><button aria-label="Add a ${m} set">+</button>`;
+    row.innerHTML=`<div><b>${m}</b><small class="rank" style="color:${TIER[lvOf(m)][1]};text-shadow:0 0 7px ${TIER[lvOf(m)][1]}88">${k.name}</small><progress max="${top?1:k.hi-k.lo}" value="${top?1:total-k.lo}"></progress><small>${total*10} PP${top?'':', '+(k.hi-total)*10+' to rank up'}. ${week} sets this week.</small></div><button aria-label="Remove a ${m} set">−</button><button aria-label="Add a ${m} set">+</button>`;
     const [minus,plus]=row.querySelectorAll('button');
     minus.disabled=locked||!(st.log[today_()]||{})[m];plus.disabled=locked;
     minus.onclick=()=>{add(m,-1);save()};plus.onclick=()=>{add(m,1);save()};
     box.append(row);
   }
-  $('hero').textContent='Your character: level '+(1+Math.floor(all/30));
+  $('hero').textContent='Level '+(1+Math.floor(all/30))+' · '+all*10+' PP';
   const plan=$('plan'),open=[...plan.children].map(e=>e.open);plan.innerHTML='';
-  const todayKey=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
-  Object.keys(PLAN).forEach((k,i)=>{
-    const [title,time,ex]=PLAN[k],d=document.createElement('details');d.open=open.length?open[i]:k===todayKey;
+  const todayKey=DN[new Date().getDay()];
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((day,i)=>{
+    const k=st.sched[day]||day,[title,time,ex]=PLAN[k],d=document.createElement('details');d.open=open.length?open[i]:day===todayKey;
     const did=(st.done[today_()]||[]).includes(k);
-    d.innerHTML=`<summary>${title}</summary><p>${time}</p><ul>${ex.map(e=>`<li>${e[0]}: ${e[1]}</li>`).join('')}</ul>`+(ex.length?`<button class="log">${did?'Logged today':'Log whole workout'}</button>`:'<p>Recover, sleep well and walk if you like.</p>');
+    d.innerHTML=`<summary>${day}: ${workout(k)}</summary><label>Workout for ${day}<select>${Object.keys(PLAN).filter(o=>o===day||o===day+'2').map(o=>`<option value="${o}"${o===k?' selected':''}>${workout(o)}</option>`).join('')}</select></label><p>${time}</p><ul>${ex.map(e=>`<li>${e[0]}: ${e[1]}</li>`).join('')}</ul>`+(ex.length?`<button class="log">${did?'Logged today':'Log whole workout'}</button>`:'<p>Recover and sleep well.</p>');
+    if(day==='Sun')d.querySelector('label').remove();else d.querySelector('select').onchange=e=>{st.sched[day]=e.target.value;save()};
     const b=d.querySelector('button');
     if(b){b.disabled=locked||did;b.onclick=()=>{
-      ex.forEach(e=>e[2]&&e[2].split(',').forEach(m=>{const q=e[1].match(/× (\d+)(?:–(\d+))?( sec)?/);add(m,parseInt(e[1]),q&&!q[3]?Math.round((+q[1]+ +(q[2]||q[1]))/2):0)}));
+      ex.forEach(e=>{const q=e[1].match(/× (\d+)(?:–(\d+))?( sec)?/);e[2]&&e[2].split(',').forEach(m=>add(m,parseInt(e[1]),q&&!q[3]?Math.round((+q[1]+ +(q[2]||q[1]))/2):0))});
       if(!st.days.includes(today_())){const w=iso(monday(new Date()));st.targets[w]=st.targets[w]||st.target;st.days.push(today_())}
       (st.done[today_()]||(st.done[today_()]=[])).push(k);taskDone=true;save()}}
     plan.append(d);
@@ -376,12 +431,52 @@ function drawYear(){
   $('check').disabled=false;$('checks').innerHTML='';
   for(const c of st.checks){const li=document.createElement('li');li.textContent=c.d+': '+c.t;$('checks').append(li)}
 }
-const MEALS=[['Breakfast: skyr, oats, milk, banana',555,38,76,8],['Lunch: chicken, rice, veg',485,42,64,5],['Dinner: beef and lentil chilli',670,55,84,11],['Dinner: tuna tomato pasta',560,51,76,5],['Snack: 2 eggs on toast',235,17,17,11],['Snack: peanut butter toast',215,9,20,11]];
-const SHOP=['1 kg chicken breast £6.50','750 g 5% beef mince £5','4 tins tuna £3','18 eggs £3.20','2 kg skyr £6','4 pints semi-skimmed milk £1.65','1 kg oats 90p','1 kg rice £1','500 g wholewheat pasta 75p','Wholemeal loaf 75p','Frozen mixed veg £1.20','Frozen broccoli 90p','Onions £1','Bananas £1','Frozen berries £1.75','2 tins green lentils £1.10','2 tins tomatoes 95p','Peanut butter £1.20','Spices and oil £2'];
+const OPTS=[['Breakfast',[
+['Low fat yogurt, berries, oats and honey',430,20,68,8,[['2 kg low fat yogurt',2.8],['Frozen berries',1.75],['500 g oats',.5],['Honey',1]]],
+['Peanut butter banana porridge',520,20,70,17,[['1 kg oats',.9],['4 pints milk',1.65],['Bananas',1],['Peanut butter',1.2]]],
+['Eggs on wholemeal toast',430,27,34,20,[['21 eggs',3.7],['Wholemeal loaf',.75]]],
+['Ham and cheese bagel',450,29,52,13,[['10 bagels',1.6],['Cooked ham',3],['Reduced fat cheese',2]]],
+['Vegetable and cheese omelette',410,30,8,28,[['21 eggs',3.7],['Frozen peppers',1.2],['Reduced fat cheese',2]]],
+['Banana oat pancakes with low fat yogurt',480,25,65,14,[['500 g oats',.5],['14 eggs',2.5],['Bananas',1],['500 g low fat yogurt',.8]]]]],
+['Lunch',[
+['Chicken, rice and veg',485,42,64,5,[['1 kg chicken breast',6.5],['500 g rice',.6],['Frozen mixed veg',1.2]]],
+['Tuna tomato pasta',560,51,76,5,[['7 tins tuna',5.25],['1 kg wholewheat pasta',1.5],['3 tins tomatoes',1.4]]],
+['Lentil veg soup and bread',420,23,68,5,[['500 g red lentils',1.1],['Frozen mixed veg',1.2],['Wholemeal loaf',.75]]],
+['Egg fried rice with veg',540,24,70,17,[['21 eggs',3.7],['1 kg rice',1],['Frozen mixed veg',1.2]]],
+['Chicken salad wraps',520,40,55,14,[['1 kg chicken breast',6.5],['16 wraps',1.8],['Salad veg',2]]],
+['Bean and cheese jacket potato',500,26,78,9,[['2.5 kg potatoes',1.9],['7 tins baked beans',2.8],['Reduced fat cheese',2]]]]],
+['Dinner',[
+['Beef and lentil chilli',670,55,84,11,[['1.3 kg 5% beef mince',8.7],['4 tins green lentils',2.2],['4 tins tomatoes',1.9],['1 kg rice',1]]],
+['Chicken thigh curry and rice',620,40,75,16,[['1 kg chicken thighs',5],['1 kg rice',1],['4 tins tomatoes',1.9],['Onions and curry powder',1.7]]],
+['Turkey burgers and potato wedges',600,46,60,18,[['1 kg turkey mince',6],['2.5 kg potatoes',1.9],['8 burger buns',1],['Salad veg',2]]],
+['Chicken noodle stir-fry',600,45,72,12,[['1 kg chicken breast',6.5],['Noodles',2],['Frozen stir-fry veg',2.2]]],
+['Fish, potatoes and peas',520,40,62,11,[['14 frozen white fish fillets',6.5],['2.5 kg potatoes',1.9],['1 kg frozen peas',1.2]]],
+['Chickpea shakshuka and toast',560,30,65,18,[['4 tins chickpeas',2],['14 eggs',2.5],['4 tins tomatoes',1.9],['Wholemeal loaf',.75]]]]]];
+const SNACKS=[['2 eggs on toast',235,17,17,11],['Peanut butter toast',215,9,20,11]];
+let draft=[0,0,0];
+const thisWeek=()=>iso(monday(new Date()));
+const choice=()=>st.menu[thisWeek()];
+const myMeals=()=>[...(choice()||[]).map((c,i)=>{const o=OPTS[i][1][c];return [OPTS[i][0]+': '+o[0],o[1],o[2],o[3],o[4]]}),...SNACKS];
+const myList=()=>[...(choice()||draft).flatMap((c,i)=>OPTS[i][1][c][5]),['Snack eggs, bread and peanut butter',3]];
+const myShop=()=>myList().map(([n,p],i)=>n+' (£'+p.toFixed(2)+')'+(myList().findIndex(x=>x[0]===n)<i?' (second lot)':''));
+function drawMenu(){
+  const box=$('menu'),c=choice();box.innerHTML='';
+  box.append(el('h2',c?'This week’s meals are locked in':'Choose this week’s meals'));
+  OPTS.forEach(([type,list],i)=>{
+    const l=el('label',type),sel=el('select');
+    list.forEach((o,j)=>{const op=el('option',o[0]+' ('+o[2]+' g protein)');op.value=j;sel.append(op)});
+    sel.value=c?c[i]:draft[i];sel.disabled=!!c;sel.onchange=()=>{draft[i]=+sel.value;drawFood()};l.append(sel);box.append(l);
+  });
+  box.append(el('p','Estimated shop: £'+myList().reduce((a,x)=>a+x[1],0).toFixed(2)));
+  const b=el('button',c?'Change my choices':'Lock in for the week','log');
+  b.onclick=()=>{if(c){draft=[...c];delete st.menu[thisWeek()]}else st.menu[thisWeek()]=[...draft];st.shop=[];save()};
+  box.append(b);
+}
 const MAC=['Calories','Protein (g)','Carbs (g)','Fat (g)'];
 function eat(f){(st.food[today_()]||(st.food[today_()]=[])).push(f);save()}
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
 function drawFood(){
+  drawMenu();
   const list=st.food[today_()]||[];
   $('macros').innerHTML='';
   MAC.forEach((name,i)=>{
@@ -390,24 +485,17 @@ function drawFood(){
     $('macros').append(el('small',name+': '+sum+' of '+st.goals[i]),p);
   });
   $('meals').innerHTML='';
-  for(const m of MEALS){const b=el('button','','log');b.textContent=m[0]+' ('+m[1]+' kcal, '+m[2]+' g protein)';b.style.marginBottom='.4rem';b.onclick=()=>eat([...m]);$('meals').append(b)}
-  $('eaten').innerHTML='';
-  if(!list.length)$('eaten').append(el('p','Nothing logged yet. Open Log a meal to add one.'));
-  list.forEach((f,i)=>{
-    const row=el('div','','m'),info=el('div'),x=el('button','×');
-    info.append(el('b',f[0]),el('small',f[1]+' kcal. Protein '+f[2]+' g, carbs '+f[3]+' g, fat '+f[4]+' g'));
-    x.setAttribute('aria-label','Remove '+f[0]);x.onclick=()=>{list.splice(i,1);save()};
-    row.append(info,x);$('eaten').append(row);
-  });
+  for(const m of myMeals()){const b=el('button','','log');b.textContent=m[0]+' ('+m[1]+' kcal, '+m[2]+' g protein)';b.style.marginBottom='.4rem';b.onclick=()=>eat([...m]);$('meals').append(b)}
   if(!$('goals').contains(document.activeElement)){
     $('goals').innerHTML='';
     MAC.forEach((name,i)=>{const l=el('label',name),n=el('input');n.type='number';n.min=0;n.value=st.goals[i];n.onchange=()=>{st.goals[i]=Math.max(0,+n.value||0);save()};l.append(n);$('goals').append(l)});
   }
   $('shop').innerHTML='';
-  for(const item of SHOP){const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';c.checked=st.shop.includes(item);c.onchange=()=>{st.shop=c.checked?[...st.shop,item]:st.shop.filter(s=>s!==item);save()};l.append(c,' '+item);$('shop').append(l)}
+  for(const item of myShop()){const l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';c.checked=st.shop.includes(item);c.onchange=()=>{st.shop=c.checked?[...st.shop,item]:st.shop.filter(s=>s!==item);save()};l.append(c,' '+item);$('shop').append(l)}
   $('own').disabled=false;
 }
 function draw(){
+  for(const d in st.sched)if(st.sched[d]!==d+'2')delete st.sched[d];
   drawTasks();
   drawBody();
   drawRecap();
@@ -422,13 +510,13 @@ function draw(){
   $('hp').innerHTML='';
   for(let i=0;i<need;i++){const b=document.createElement('i');if(i<n)b.className='gone';$('hp').append(b)}
   $('msg').textContent=done?(st.treat?'Claim your reward: '+st.treat:'You won this week. Enjoy it.'):(need-n)+(need-n===1?' hit':' hits')+' left before Sunday night.';
-  $('go').textContent=today?'Today’s hit landed':'I went to the gym';
+  $('go').textContent=today?'Gym day logged':'Log gym day';$('go').classList.toggle('on',today);
   $('go').disabled=today;$('undo').hidden=!today;
   const weeks=[...new Set(st.days.map(s=>iso(monday(s+'T12:00'))))];
-  $('wins').textContent=weeks.filter(won).length;
+  $('wins').textContent=10*Object.values(st.log[iso(new Date())]||{}).reduce((a,v)=>a+(Number(v)||0),0);
   $('total').textContent=st.days.length;
-  let s=0,c=new Date(now);if(!won(w))c.setDate(c.getDate()-7);
-  while(won(iso(c))){s++;c.setDate(c.getDate()-7)}
+  let s=0,c=new Date();c.setHours(12,0,0,0);if(!st.days.includes(iso(c)))c.setDate(c.getDate()-1);
+  for(let i=0;i<3000;i++){const day=DN[c.getDay()];if(st.days.includes(iso(c)))s++;else if((st.sched[day]||day)!=='Sun')break;c.setDate(c.getDate()-1)}
   $('streak').textContent=s;
   $('target').value=need;
   if(document.activeElement!==$('treat'))$('treat').value=st.treat;
@@ -437,7 +525,7 @@ let me=null;
 async function post(){
   if(!me||!st.name)return;
   const sets=Object.values(st.log).reduce((a,d)=>a+Object.values(d).reduce((x,y)=>x+(Number(y)||0),0),0);
-  try{await me.set({n:st.name,level:1+Math.floor(sets/30),visits:count(iso(monday(new Date()))),streak:+$('streak').textContent,week:iso(monday(new Date()))});$('bmsg').textContent=''}
+  try{await me.set({n:st.name,m:Object.fromEntries(MUS.map(x=>[x,totalFor(x)])),mmr:sets*10,level:1+Math.floor(sets/30),visits:count(iso(monday(new Date()))),streak:+$('streak').textContent,week:iso(monday(new Date()))});$('bmsg').textContent=''}
   catch(e){$('bmsg').textContent='Couldn’t update the leaderboard. Check your connection and try again.'}
 }
 const DB='https://gym-quest-e9230-default-rtdb.europe-west1.firebasedatabase.app/';
@@ -458,16 +546,17 @@ function connectBoard(){
 function showBoard(q){
   const mine=q.docs.find(d=>d.id===myId);
   if(mine){
-    const lv=Number(mine.data().level)||1,others=q.docs.filter(d=>d.id!==myId);
-    const passed=behind?others.filter(d=>behind.has(d.id)&&(Number(d.data().level)||1)<lv):[];
-    if(passed.length){setTimeout(()=>{play([392,587,784,1175],'sawtooth');toast('You overtook '+passed.map(d=>String(d.data().n).slice(0,20)).join(', ')+'!')},ups.length?900:0)}
-    behind=new Set(others.filter(d=>(Number(d.data().level)||1)>=lv).map(d=>d.id));
+    const lv=Number(mine.data().mmr)||0,others=q.docs.filter(d=>d.id!==myId);
+    const passed=behind?others.filter(d=>behind.has(d.id)&&(Number(d.data().mmr)||0)<lv):[];
+    if(passed.length){setTimeout(()=>{SFX.overtake();toast('You overtook '+passed.map(d=>String(d.data().n).slice(0,20)).join(', ')+'!')},ups.length?900:0)}
+    behind=new Set(others.filter(d=>(Number(d.data().mmr)||0)>=lv).map(d=>d.id));
   }
   const w=iso(monday(new Date())),ol=$('board');ol.innerHTML='';
-  q.docs.map(d=>d.data()).sort((a,b)=>(Number(b.level)||0)-(Number(a.level)||0)).forEach(p=>{
+  (rivals=q.docs.map(d=>d.data())).sort((a,b)=>(Number(b.mmr)||0)-(Number(a.mmr)||0)).forEach(p=>{
     const li=document.createElement('li');
-    li.textContent=String(p.n).slice(0,20)+': level '+(Number(p.level)||1)+', '+(p.week===w?Number(p.visits)||0:0)+' visits this week, '+(p.week===w?Number(p.streak)||0:0)+' week streak';
+    li.textContent=String(p.n).slice(0,20)+': '+(Number(p.mmr)||0)+' PP, level '+(Number(p.level)||1)+', '+(p.week===w?Number(p.visits)||0:0)+' visits this week, '+(p.week===w?Number(p.streak)||0:0)+' day streak';
     ol.append(li)});
+  drawRivals();
 }
 function save(){
   draw();cheer();const copy=JSON.parse(JSON.stringify(st));
@@ -485,14 +574,15 @@ function save(){
 $('go').onclick=()=>{const w=iso(monday(new Date()));st.targets[w]=st.targets[w]||st.target;st.days.push(iso(new Date()));taskDone=true;save()};
 $('undo').onclick=()=>{st.days=st.days.filter(d=>d!==today_());delete st.log[today_()];delete st.reps[today_()];delete st.done[today_()];save()};
 $('target').onchange=e=>{st.target=+e.target.value;st.targets[iso(monday(new Date()))]=st.target;save()};
+$('unfood').onclick=()=>{const l=st.food[today_()]||[];if(!l.length)return toast('Nothing to undo');toast('Removed '+l.pop()[0]);save()};
 $('own').onclick=()=>{const name=$('fn').value.trim();if(!name)return $('fn').focus();const v=[...document.querySelectorAll('.fv')];eat([name,...v.map(i=>Math.max(0,+i.value||0))]);$('fn').value='';v.forEach(i=>i.value='')};
 $('clear').onclick=()=>{st.shop=[];save()};
-if(!window.claude){$('link').value=location.href;$('smsg').textContent='Send this link to your friends once the game is online.'}
+if(!window.claude){$('link').value=location.href}
 $('share').onclick=async()=>{
   const url=$('link').value;
   try{await navigator.share({title:'Gym Quest',url});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);$('smsg').textContent='Link copied. Paste it to your friends.'}
-  catch(e){$('link').select();$('smsg').textContent='Press and hold the link above to copy it.'}
+  catch(e){$('smsg').textContent=url}
 };
 $('join').onclick=()=>{const n=$('nick').value.trim();if(!n)return $('nick').focus();st.name=n;$('leave').hidden=false;save()};
 $('leave').onclick=async()=>{try{await me.delete();st.name='';$('leave').hidden=true;save()}catch(e){$('bmsg').textContent='Couldn’t remove you. Try again.'}};
@@ -519,6 +609,54 @@ $('treat').onchange=e=>{st.treat=e.target.value.trim();save()};
   $('nick').value=st.name;$('join').disabled=!me;$('leave').hidden=!st.name;
   if(!me)$('bmsg').textContent='The leaderboard isn’t available here.';
   document.addEventListener('visibilitychange',draw);
+})();
+(function(){
+  const q=s=>()=>document.querySelector(s);
+  const STEPS=[
+    {tab:'Home',title:'👋 Welcome to Gym Quest',text:'A one-minute, hands-on tour. Follow the glowing outline.'},
+    {tab:'Home',title:'🏋️ Log your training',text:'After a real session, tap this button. It turns purple and builds your streak. Undo it on the same day if needed.',at:q('#go'),lock:true},
+    {tab:'Home',title:'💪 Your muscles',text:'+ and − record sets. Each set is worth 10 Physique Points.',at:q('#muscles .m'),task:'Tap the muscle’s name'},
+    {tab:'Physique',title:'🧍 Your physique',text:'See stats, hear each rank’s aura and log sets. The physique leaderboard is underneath.',at:q('#body'),task:'Tap a muscle on the figure',hit:'[data-part]'},
+    {tab:'Plan',title:'🗓️ Your plan',text:'Choose the main or Alt workout for each day. Visit target and reward are here too.',at:q('#plan summary'),task:'Tap a day to open it'},
+    {tab:'Food',title:'🍽️ Pick your meals',text:'Choose breakfast, lunch and dinner, then lock them in. Your shopping list follows.',at:q('#menu select'),task:'Tap a meal list'},
+    {tab:'Food',title:'📊 Track your food',text:'Log meals to fill your macro bars. Undo, targets and prep steps are on this tab.',at:()=>document.getElementById('meals').parentElement.querySelector('summary'),task:'Open “Log a meal”'},
+    {tab:'Year',title:'📈 Your year',text:'Save your weight to draw the graph, add a monthly photo and see your yearly recap.',at:q('#kg')},
+    {tab:'Friends',title:'🏆 Friends',text:'Enter a nickname and join to compete. You can share the game or leave the board any time.',at:q('#nick')},
+    {tab:'Home',title:'🎉 You’re ready',text:'Replay this tour any time from the bottom of Home.'}];
+  const box=document.createElement('div');box.id='tour';box.setAttribute('role','dialog');box.setAttribute('aria-label','Tutorial');box.hidden=true;document.body.append(box);
+  const tabBtn=t=>[...document.querySelectorAll('nav button')].find(b=>b.textContent===t);
+  let n=0,done=false,target=null,inside=false;
+  function clear(){document.querySelectorAll('.spot,.still').forEach(e=>e.classList.remove('spot','still'))}
+  function end(){clear();box.hidden=true;try{localStorage.setItem('gq_tour2','1')}catch(e){}tabBtn('Home').click()}
+  function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+  function jump(i){n=i;done=false;inside=false;step()}
+  function step(){
+    clear();const s=STEPS[n],tab=tabBtn(s.tab),need=!inside&&tab.getAttribute('aria-pressed')!=='true';
+    if(!need)inside=true;
+    target=need?tab:s.at&&s.at();
+    if(target){target.classList.add('spot');if(s.lock)target.classList.add('still');const t=target;setTimeout(()=>{const a=t.getBoundingClientRect(),free=box.getBoundingClientRect().top,mid=Math.max(a.height/2+8,Math.min(innerHeight/2,free-a.height/2-12));scrollBy({top:a.top+a.height/2-mid,behavior:'smooth'})},80)}
+    box.innerHTML='';
+    const bar=el('progress');bar.max=STEPS.length-1;bar.value=n;
+    box.append(bar,el('h2',s.title),el('p',need?'👉 Tap the glowing “'+s.tab+'” tab.':s.text));
+    if(!need&&s.task)box.append(el('p',done?'✅ Nice, you’ve got it!':'👉 Try it: '+s.task,'task'));
+    const row=el('div','','row'),last=n===STEPS.length-1;
+    row.append(btn(n?'Back':'Skip tutorial',n?()=>jump(n-1):end),btn(n===0?'Start tour':last?'Finish':'Next',()=>last?end():jump(n+1),'log'));
+    box.append(row);
+    if(n&&!last)box.append(btn('Skip tutorial',end));
+  }
+  document.addEventListener('click',e=>{
+    if(box.hidden||box.contains(e.target)||!target)return;
+    const s=STEPS[n];
+    if(!inside){if(e.target.closest('nav button')===target){inside=true;setTimeout(step,50)}return}
+    if(!s.task||done)return;
+    const hit=s.hit?e.target.closest(s.hit):target.contains(e.target);
+    if(hit&&!e.target.closest('#muscles button')){done=true;setTimeout(()=>{SFX.tour();step()},700)}
+  },true);
+  const start=()=>{box.hidden=false;jump(0)};
+  const again=btn('Replay tutorial',start);again.style.marginTop='1rem';
+  document.querySelector('nav+section').append(again);
+  let seen=false;try{seen=localStorage.getItem('gq_tour2')==='1'}catch(e){}
+  if(!seen)start();
 })();
 </script>
 </body>
